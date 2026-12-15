@@ -11,6 +11,10 @@ inputs:
   jira_email:
     description: "The Jira account email for the API token"
     required: true
+  jira_scoped_token:
+    description: "Set to 1 to call api.atlassian.com/ex/jira/{cloudId} (scoped API tokens). Set to 0 for unscoped tokens against the Jira site URL."
+    required: false
+    default: "1"
   regex:
     description: "A custom regular expression for PR titles"
     required: false
@@ -40,6 +44,7 @@ runs:
         GITHUB_TOKEN: ${{ inputs.token }}
         JIRA_TOKEN: ${{ inputs.jira_token }}
         JIRA_EMAIL: ${{ inputs.jira_email }}
+        JIRA_SCOPED_TOKEN: ${{ inputs.jira_scoped_token }}
       run: |
         set -euo pipefail
 
@@ -106,6 +111,7 @@ runs:
         GITHUB_TOKEN: ${{ inputs.token }}
         JIRA_TOKEN: ${{ inputs.jira_token }}
         JIRA_EMAIL: ${{ inputs.jira_email }}
+        JIRA_SCOPED_TOKEN: ${{ inputs.jira_scoped_token }}
       run: |
         set -euo pipefail
 
@@ -167,6 +173,7 @@ runs:
         GITHUB_TOKEN: ${{ inputs.token }}
         JIRA_TOKEN: ${{ inputs.jira_token }}
         JIRA_EMAIL: ${{ inputs.jira_email }}
+        JIRA_SCOPED_TOKEN: ${{ inputs.jira_scoped_token }}
         NEW_ISSUES_JIRA_EPIC: ${{ inputs.new_issues_jira_epic }}
       run: |
         set -euo pipefail
