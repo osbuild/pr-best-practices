@@ -4,13 +4,37 @@ import argparse
 import os
 import sys
 
+import requests
 from jira import JIRA
 from utils import UserMap, format_help_as_md
 
-JIRA_SERVER = os.getenv("JIRA_SERVER", "https://redhat.atlassian.net")
+JIRA_SERVER = os.getenv("JIRA_SERVER", "https://redhat.atlassian.net").rstrip("/")
 DEFAULT_PROJECT_KEY = os.getenv("DEFAULT_PROJECT_KEY", "HMS")
 DEFAULT_ISSUE_TYPE = os.getenv("DEFAULT_ISSUE_TYPE", "Task")
 DEFAULT_COMPONENT = os.getenv("DEFAULT_COMPONENT", "Image Builder")
+
+
+def fetch_cloud_id(site):
+    """Return cloudId from the Jira site tenant_info endpoint."""
+    url = f"{site.rstrip('/')}/_edge/tenant_info"
+    response = requests.get(url, timeout=30)
+    response.raise_for_status()
+    cloud_id = response.json().get("cloudId")
+    if not cloud_id:
+        raise ValueError("tenant_info response has no cloudId")
+    return cloud_id
+
+
+def resolve_jira_api_base(site=None):
+    """Pick the Jira REST base URL for basic-auth API tokens."""
+    api_base = os.getenv("JIRA_API_BASE", "").rstrip("/")
+    if api_base:
+        return api_base
+    site = (site or JIRA_SERVER).rstrip("/")
+    if os.getenv("JIRA_SCOPED_TOKEN", "") != "1":
+        return site
+    cloud_id = os.getenv("JIRA_CLOUD_ID", "") or fetch_cloud_id(site)
+    return f"https://api.atlassian.com/ex/jira/{cloud_id}"
 
 
 def get_jira_account_id(github_nick):
@@ -56,9 +80,10 @@ def create_jira_task(token, email, project_key, summary,
     create_jira_task creates a jira issue with the given parameter
     """
     try:
-        jira = JIRA(server=JIRA_SERVER,
+        api_base = resolve_jira_api_base()
+        jira = JIRA(server=api_base,
                     basic_auth=(email, token))
-        print(f"Connected to Jira ({JIRA_SERVER}).", file=sys.stderr)
+        print(f"Connected to Jira ({api_base}).", file=sys.stderr)
     # pylint: disable=broad-exception-caught
     except Exception as e:
         print(f"🔴 Failed to connect to Jira: {e}", file=sys.stderr)

@@ -45,6 +45,7 @@ jobs:
         with:
           token: ${{ secrets.YOUR_GITHUB_ACCESS_TOKEN }}
           jira_token: ${{ secrets.YOUR_JIRA_ACCESS_TOKEN }}
+          # jira_scoped_token: "1"   # default; use "0" for classic unscoped API tokens
           # Optional: create Jira tasks for newly opened GitHub Issues under this Epic
           # If omitted, no task will be created for new issues
           new_issues_jira_epic: HMS-5279
@@ -80,11 +81,32 @@ Those script can also be used from the command line.
     pip install -r requirements.txt
     ```
 
+## Scoped Jira API tokens
+
+The composite action input `jira_scoped_token` defaults to `1`, so [`jira_bot.py`](jira_bot.py)
+calls `https://api.atlassian.com/ex/jira/{cloudId}` (required for scoped Atlassian
+API tokens). Override with `jira_scoped_token: "0"` for unscoped tokens. Local runs
+without `JIRA_SCOPED_TOKEN` keep using `JIRA_SERVER` (`https://redhat.atlassian.net`
+by default).
+
+Before changing secrets or CI, validate read access and **Create issues**
+permission without creating an issue:
+
+```bash
+export JIRA_EMAIL=...
+export JIRA_TOKEN=...
+python3 jira_scoped_dry_run.py
+```
+
+Exit `0` means the gateway path is ready for scoped tokens; exit `2` suggests an
+unscoped token (leave `JIRA_SCOPED_TOKEN` unset locally).
+
 ## Local Usage
 
  * [get_pull_requests.py](get_pull_requests.md)
  * [pr_best_practices.py](pr_best_practices.md)
  * [jira_bot.py](jira_bot.md)
+ * `jira_scoped_dry_run.py` — compare site URL vs scoped-token gateway (no create)
  * [udpate_pr.py](update_pr.md)
  * `extract_jira_key.py`
    Extracts the jira key from the given text. The first argument is expected to be the whole text to process.
